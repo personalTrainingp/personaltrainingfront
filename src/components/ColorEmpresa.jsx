@@ -3,6 +3,10 @@ import { Dropdown } from 'primereact/dropdown'
 import React, { useState, useEffect } from 'react'
 import logoChange from '@/assets/images/LOGO_EMPRESA/CHANGE.png'
 import logoCircus from '@/assets/images/LOGO_EMPRESA/CIRCUS.png'
+// usuarios que solo pueden ver la pestaña RAL (uid de auth_user)
+const UIDS_SOLO_RAL = [
+  '3a15e3db-428b-4e2c-ac52-e1907c691new', // id_user 27 - ARIANA ROY
+]
 export const ColorEmpresa = (props) => {
     
   const tabs = [
@@ -60,7 +64,9 @@ export const ColorEmpresa = (props) => {
     },
   ]
 
-  const visibles = tabs.filter((t) => props[t.key])
+  const soloRal = UIDS_SOLO_RAL.includes(localStorage.getItem('uid-user'))
+  const tabsPermitidos = soloRal ? tabs.filter((t) => t.key === 'childrenRal') : tabs
+  const visibles = tabsPermitidos.filter((t) => props[t.key])
   const [isMobile, setIsMobile] = useState(
     typeof window !== 'undefined' && window.innerWidth < 768
   )
@@ -92,8 +98,8 @@ export const ColorEmpresa = (props) => {
   }
 
   return (
-    <TabView activeIndex={1}>
-      {tabs.map(({ key, label, icon, text, height, BackgroundHeretary }) =>
+    <TabView activeIndex={visibles.length > 1 ? 1 : 0}>
+      {tabsPermitidos.map(({ key, label, icon, text, height, BackgroundHeretary }) =>
         props[key] ? (
           <TabPanel
             key={key}
