@@ -16,6 +16,7 @@ import { MultiOpcionSelect } from './components/ComponentSelect';
 import { compararArrays } from './helpers/compararArrays';
 import { arrayEmpresaInventario } from './helpers/arrayEmpresaInventario';
 import { InputSelect } from '@/components/InputText';
+import { PTApi } from '@/common/api/';
 const registerArticulo={
     producto: '',
     id_marca: '',
@@ -79,9 +80,48 @@ export const ModalInventario = ({onHide, show, data, isLoading, onShow, showToas
             onInputChange,
             onResetForm,
             onInputChangeReact,
-            onInputChangeFunction
+            onInputChangeFunction,
+            onInputChangeFields
         } = useForm(data?data:registerArticulo)
     const { formState: formStateAvatar, onFileChange: onRegisterFileChange, onResetForm:resetFile } = useForm(registerImgAvatar)
+    // tipos de cambio para mostrar el TC de la fecha de entrada elegida
+    const [dataTipoCambios, setdataTipoCambios] = useState([])
+    useEffect(() => {
+        if(!show) return;
+        PTApi.get('/tipocambio/')
+            .then(({data})=>setdataTipoCambios(data?.tipoCambios||[]))
+            .catch(error=>console.log(error))
+    }, [show])
+    // misma regla que la tabla: TC de la fecha exacta, si no existe se usa 3.35
+    const tcFechaEntrada = dataTipoCambios.find(
+        (f) => new Date(f.fecha).toISOString().split('T')[0] === fecha_entrada
+    )
+    const tcActual = Number(tcFechaEntrada?.precio_venta) || 3.35
+    // pares soles <-> dolares: al escribir uno se calcula el otro con el TC de la fecha de entrada
+    const paresMoneda = {
+        costo_unitario_soles: { par: 'costo_unitario_dolares', convertir: (v)=>v/tcActual },
+        costo_unitario_dolares: { par: 'costo_unitario_soles', convertir: (v)=>v*tcActual },
+        mano_obra_soles: { par: 'mano_obra_dolares', convertir: (v)=>v/tcActual },
+        mano_obra_dolares: { par: 'mano_obra_soles', convertir: (v)=>v*tcActual },
+    }
+    const redondear = (v)=>Math.round(v*100)/100
+    const onChangeMonto = ({target})=>{
+        const { name, value } = target
+        const { par, convertir } = paresMoneda[name]
+        const num = Number(value)
+        onInputChangeFields({
+            [name]: value,
+            [par]: value === '' || isNaN(num) ? '' : redondear(convertir(num)),
+        })
+    }
+    // por defecto manda soles: si cambia el TC (fecha), se recalculan los dolares desde los soles
+    useEffect(() => {
+        if(!show) return;
+        onInputChangeFields({
+            costo_unitario_dolares: redondear(Number(costo_unitario_soles||0)/tcActual),
+            mano_obra_dolares: redondear(Number(mano_obra_soles||0)/tcActual),
+        })
+    }, [tcActual, show])
     const [costo_total_s, setcosto_total_s] = useState(0)
     const [costo_total_d, setcosto_total_d] = useState(0)
         useEffect(() => {
@@ -328,6 +368,14 @@ export const ModalInventario = ({onHide, show, data, isLoading, onShow, showToas
                                                                 placeholder=""
                                                                 required
                                                             />
+                                                        {fecha_entrada && (
+                                                            <div
+                                                                className="mt-2 px-2 py-1 rounded fw-bold"
+                                                                style={{backgroundColor: '#28a745', color: '#fff', display: 'inline-block'}}
+                                                            >
+                                                                TC: {tcFechaEntrada ? tcFechaEntrada.precio_venta : '3.35 (por defecto)'}
+                                                            </div>
+                                                        )}
                                                     </div>
                                                 </Col>
                                                 <Col lg={4}>
@@ -356,7 +404,7 @@ export const ModalInventario = ({onHide, show, data, isLoading, onShow, showToas
                                                                 name="costo_unitario_soles"
                                                                 id="costo_unitario_soles"
                                                                 value={costo_unitario_soles}
-                                                                onChange={onInputChange}
+                                                                onChange={onChangeMonto}
                                                                 placeholder=""
                                                                 required
                                                             />
@@ -372,7 +420,7 @@ export const ModalInventario = ({onHide, show, data, isLoading, onShow, showToas
                                                                 name="costo_unitario_dolares"
                                                                 id="costo_unitario_dolares"
                                                                 value={costo_unitario_dolares}
-                                                                onChange={onInputChange}
+                                                                onChange={onChangeMonto}
                                                                 required
                                                                 placeholder=""
                                                             />
@@ -388,7 +436,7 @@ export const ModalInventario = ({onHide, show, data, isLoading, onShow, showToas
                                                                 name="mano_obra_soles"
                                                                 id="mano_obra_soles"
                                                                 value={mano_obra_soles}
-                                                                onChange={onInputChange}
+                                                                onChange={onChangeMonto}
                                                                 required
                                                                 placeholder=""
                                                             />
@@ -404,7 +452,7 @@ export const ModalInventario = ({onHide, show, data, isLoading, onShow, showToas
                                                                 name="mano_obra_dolares"
                                                                 id="mano_obra_dolares"
                                                                 value={mano_obra_dolares}
-                                                                onChange={onInputChange}
+                                                                onChange={onChangeMonto}
                                                                 placeholder=""
                                                                 required
                                                             />
