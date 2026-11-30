@@ -250,18 +250,19 @@ export const useVentasStore = () => {
 			console.log(error);
 		}
 	};
-	// Sube la firma (si hay), genera el PDF del contrato (con o sin firma), lo guarda y lo manda por wsp
+	// Solo con firma del cliente: sube la firma, genera el PDF del contrato firmado,
+	// lo manda al correo (invoice-mail), lo guarda y lo manda por wsp (solo el documento, sin texto)
 	const enviarContratoVenta = async (dataVenta, formState, firmaCli) => {
+		if (!firmaCli) return;
 		const { id_cli, telefono_cli, nombre_cli = '' } = formState.detalle_cli_modelo ?? {};
 		const nombreSocio = nombre_cli.trim().replace(/\s+/g, '-').toUpperCase() || id_cli;
 		const nombreContrato = `contrato-${nombreSocio}.pdf`;
-		if (firmaCli) {
-			const formData = new FormData();
-			formData.append('file', base64ToFile(firmaCli, `firma_cli${id_cli}.png`));
-			await PTApi.post(`/storage/blob/create/${dataVenta.uid_firma}?container=firmasmembresia`, formData);
-		}
+		const formData = new FormData();
+		formData.append('file', base64ToFile(firmaCli, `firma_cli${id_cli}.png`));
+		await PTApi.post(`/storage/blob/create/${dataVenta.uid_firma}?container=firmasmembresia`, formData);
+		// genera el contrato firmado y lo envia al correo del cliente
 		const { data: dataMail } = await PTApi.post(`/venta/invoice-mail/${dataVenta.idVenta}`, {
-			firma_base64: firmaCli || null,
+			firma_base64: firmaCli,
 		});
 		const formData_contratoPDF = new FormData();
 		formData_contratoPDF.append('file', base64ToFile(dataMail.base64_contratoPDF, nombreContrato));
@@ -269,11 +270,12 @@ export const useVentasStore = () => {
 			`/storage/blob/create/${dataVenta.uid_contrato}?container=contratos-cli`,
 			formData_contratoPDF
 		);
+		if (!telefono_cli) return;
 		await PTApi.post('/wsp/doc', {
 			telefono: telefono_cli,
 			httpDoc: `${config.API_IMG.FILE_CONTRATOS_CLI}${blobContrato.img.name_image}`,
 			nombreArchivo: nombreContrato,
-			mensaje: `Hola, ${nombre_cli.trim()}. Tu contrato de membresía ha sido generado con los datos registrados en tu inscripción y te lo enviamos adjunto.\n\nPara dejar constancia de tu conformidad, responde a este mensaje con la siguiente frase:\n\n*“CONFIRMO MI CONFORMIDAD CON EL CONTRATO RECIBIDO.”*\n\nTu confirmación quedará registrada junto con el contrato.`,
+			mensaje: '',
 		});
 	};
 	const startRegisterVenta = async (formState, funToast) => {
@@ -288,17 +290,17 @@ export const useVentasStore = () => {
 				return Swal.fire('Error', 'Error, el socio es nuevo', 'error');
 			}
 
-			// Contrato de la membresia: se genera y se manda por wsp con o sin firma
-			// const membresia = formState.dataVenta.detalle_venta_programa[0];
-			// if (membresia) {
-			// 	try {
-			// 		await enviarContratoVenta(data, formState, membresia.firmaCli);
-			// 	} catch (error) {
-			// 		// la venta ya se registro: solo se avisa que fallo el envio del contrato
-			// 		console.log(error);
-			// 		funToast('warn', 'Contrato', 'La venta se registro, pero no se pudo enviar el contrato por WhatsApp', 'warn', 8000);
-			// 	}
-			// }
+			// Contrato de la membresia: solo si el cliente firmo se manda al correo y al wsp
+			const membresia = formState.dataVenta?.detalle_venta_programa?.[0];
+			if (membresia?.firmaCli) {
+				try {
+					await enviarContratoVenta(data, formState, membresia.firmaCli);
+				} catch (error) {
+					// la venta ya se registro: solo se avisa que fallo el envio del contrato
+					console.log(error);
+					funToast('warn', 'Contrato', 'La venta se registro, pero no se pudo enviar el contrato', 'warn', 8000);
+				}
+			}
 			setloadingVenta(false);
 			funToast('success', 'Venta', 'Venta agregada con exitos', 'success', 5000);
 		} catch (error) {
