@@ -114,14 +114,15 @@ export const ModalInventario = ({onHide, show, data, isLoading, onShow, showToas
             [par]: value === '' || isNaN(num) ? '' : redondear(convertir(num)),
         })
     }
-    // por defecto manda soles: si cambia el TC (fecha), se recalculan los dolares desde los soles
+    // por defecto manda soles: si cambia el TC (fecha) o llegan los datos del articulo,
+    // se recalculan los dolares desde los soles (leyendo el estado mas reciente del form)
     useEffect(() => {
         if(!show) return;
-        onInputChangeFields({
-            costo_unitario_dolares: redondear(Number(costo_unitario_soles||0)/tcActual),
-            mano_obra_dolares: redondear(Number(mano_obra_soles||0)/tcActual),
-        })
-    }, [tcActual, show])
+        onInputChangeFields((prev)=>({
+            costo_unitario_dolares: redondear(Number(prev.costo_unitario_soles||0)/tcActual),
+            mano_obra_dolares: redondear(Number(prev.mano_obra_soles||0)/tcActual),
+        }))
+    }, [tcActual, show, data])
     const [costo_total_s, setcosto_total_s] = useState(0)
     const [costo_total_d, setcosto_total_d] = useState(0)
         useEffect(() => {

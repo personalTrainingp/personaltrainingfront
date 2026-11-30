@@ -116,7 +116,7 @@ export const useForm = (initialForm = {}, formValidations = {}) => {
 	const onInputChangeFields = (fields) => {
 		setFormState((prev) => ({
 			...prev,
-			...fields,
+			...(typeof fields === 'function' ? fields(prev) : fields),
 		}));
 	};
 	const createValidators = () => {
