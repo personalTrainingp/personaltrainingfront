@@ -64,9 +64,9 @@
 /* ================== 4. CELDAS DE PROGRAMAS (TRIPTYCH) ================== */
 .tabla-sesiones :is(th.triptych-head, td.triptych) {
   position: relative;
-  width: 90px;
-  min-width: 90px;
-  max-width: 100px;
+  /* 4 sub-columnas de ~65px para que entren los numeros (font 29px) */
+  width: 260px;
+  min-width: 260px;
   padding: 0;
 }
 
@@ -203,7 +203,8 @@
 
 .tabla-sesiones td.triptych > .tri-box > div p {
   margin: 0;
-  padding: 2px 0;
+  padding: 6px 4px;
+  white-space: nowrap;
   font-size: 17px;
   font-weight: 400;
 }

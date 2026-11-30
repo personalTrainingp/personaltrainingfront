@@ -14,22 +14,41 @@ export function SumaDeSesiones(props) {
     totalGlobalItems,
     totalItemsByAdvisor,
     totalVisibleMoney,
-    visiblePrograms,
+    visiblePrograms: todosLosProgramas,
     totalOnlyByProg,
     totalByProgAndOrigin,
     imageByAdvisor,
     norm
   } = useSumaSesionesLogic(props);
 
+  // Ocultar programas en cero absoluto (sin nuevos, renovaciones, reinscripciones ni canje)
+  const visiblePrograms = todosLosProgramas.filter(({ key: pk }) => totalOnlyByProg(pk) > 0);
+
   // Render Helpers (Visuales)
   const isZero = (v) => Number(v) === 0;
   const cellBoldIf = (v) => ({ fontSize: isZero(v) ? 25 : 29, lineHeight: 1, margin: 0, fontWeight: isZero(v) ? 400 : 700, color: isZero(v) ? "#000" : "#c00000" });
   const tdBoldClassIf = (v) => (isZero(v) ? "" : "fw-bold");
 
+  // Total (todos los programas) de nuevos, renovaciones, reinscripciones y canje
+  const sumarOrigenes = (lista) => lista.reduce((acc, c) => ({
+    nuevos: acc.nuevos + (Number(c?.nuevos) || 0),
+    renovaciones: acc.renovaciones + (Number(c?.renovaciones) || 0),
+    reinscripciones: acc.reinscripciones + (Number(c?.reinscripciones) || 0),
+    o: acc.o + (Number(c?.o) || 0),
+  }), { nuevos: 0, renovaciones: 0, reinscripciones: 0, o: 0 });
+  const renderTriBox = (t) => (
+    <div className="tri-box">
+      <div><p style={cellBoldIf(t.nuevos)}>{fmt(t.nuevos, true)}</p></div>
+      <div><p style={cellBoldIf(t.renovaciones)}>{fmt(t.renovaciones, true)}</p></div>
+      <div><p style={cellBoldIf(t.reinscripciones)}>{fmt(t.reinscripciones, true)}</p></div>
+      <div><p style={cellBoldIf(t.o)}>{fmt(t.o, true)}</p></div>
+    </div>
+  );
+
   return (
     <Row>
       <Col lg={12}>
-        <div style={{ margin: "32px 0" }}>
+        <div style={{ margin: "32px 0", overflowX: "auto" }}>
           <table className="table text-center tabla-sesiones with-traspasos" style={{ width: "100%" }}>
             <thead style={{ backgroundColor: "#fff", color: "#fff" }}>
               <tr>
@@ -41,6 +60,7 @@ export function SumaDeSesiones(props) {
                     </div>
                   </th>
                 ))}
+                <th className="avatar-col program-start program-end" style={{ fontSize: 25, color: "#c00000", verticalAlign: "middle", background: "#fff", borderTop: "1px solid #c00000", borderBottom: "1px solid #c00000" }}>TOTAL</th>
                 <th style={{ fontSize: 20, color: "#fff", minWidth: 80, verticalAlign: "middle" }}>TOTAL <br /> SOCIOS</th>
                 <th style={{ fontSize: 20, color: "#fff", minWidth: 90, width: 60, verticalAlign: "middle" }}>S/.</th>
                 <th style={{ fontSize: 20, color: "#fff", minWidth: 60, width: 60, verticalAlign: "middle" }}>%</th>
@@ -57,6 +77,14 @@ export function SumaDeSesiones(props) {
                     </div>
                   </th>
                 ))}
+                <th className="triptych-head program-start program-end" style={{ padding: 0 }}>
+                  <div className="tri-box-head">
+                    <div><div className="miniTitle">NUEVOS</div></div>
+                    <div><div className="miniTitle">RENOV.</div></div>
+                    <div><div className="miniTitle">REINSC.</div></div>
+                    <div><div className="miniTitle">CANJE</div></div>
+                  </div>
+                </th>
                 <th /><th /><th />
               </tr>
             </thead>
@@ -92,6 +120,10 @@ export function SumaDeSesiones(props) {
                         </td>
                       );
                     })}
+                    {/* Total del asesor en todos los programas */}
+                    <td className="triptych program-start program-end">
+                      {renderTriBox(sumarOrigenes(visiblePrograms.map(({ key: pk }) => advisorOriginByProg?.[pk]?.[asesor])))}
+                    </td>
                     {/* Renderizamos el Total de Items */}
                     <td className={tdBoldClassIf(totalFila)} style={{ minWidth: 90, verticalAlign: "middle" }}>{fmt(totalFila, true)}</td>
 
@@ -117,6 +149,10 @@ export function SumaDeSesiones(props) {
                     </td>
                   );
                 })}
+                {/* Total general en todos los programas */}
+                <td className="triptych program-start program-end" style={{ verticalAlign: "middle" }}>
+                  {renderTriBox(sumarOrigenes(visiblePrograms.map(({ key: pk }) => totalByProgAndOrigin(pk))))}
+                </td>
 
                 {/* Total Socios General: Suma Global de Items */}
                 <td className="fw-bold" style={{ minWidth: 80, width: 60, verticalAlign: "middle" }}>{fmt(totalGlobalItems, true)}</td>
