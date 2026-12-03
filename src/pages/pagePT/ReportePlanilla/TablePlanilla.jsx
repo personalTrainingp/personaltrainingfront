@@ -16,12 +16,8 @@ dayjs.extend(utc)
 const formatFecha = (fecha)=> fecha ? dayjs.utc(fecha).format('DD/MM/YYYY') : '-'
 // Días del mes con que se calcula el sueldo por día
 const DIAS_MES = 30
-// Por el momento: faltas que se le quitan a cada uno por días no laborables (aún no cargados como feriados)
-const FALTAS_NO_LABORABLES = 1
-// Días que no asistió, sin contar los no laborables (mínimo 0). null / undefined si no se puede calcular
-const diasNoAsistioDe = (c)=> typeof c.dias_no_asistio === 'number'
-    ? Math.max(0, c.dias_no_asistio - FALTAS_NO_LABORABLES)
-    : c.dias_no_asistio
+// Días que no asistió. null / undefined si no se puede calcular
+const diasNoAsistioDe = (c)=> c.dias_no_asistio
 // Descuento = días que no asistió x sueldo por día. null si no se puede calcular (sin sueldo o sin horario)
 const descuentoDe = (c)=> c.sueldo!=null && typeof diasNoAsistioDe(c) === 'number'
     ? diasNoAsistioDe(c) * Number(c.sueldo) / DIAS_MES
@@ -229,7 +225,7 @@ export const TablePlanilla = () => {
                                     ? <span className='text-muted fw-normal'>SIN HORARIO</span>
                                     : diasNoAsistioDe(c) === undefined
                                         ? '-'
-                                        : <span title={`${c.dias_no_asistio} de ${c.dias_laborables} días con horario hasta ayer, menos ${FALTAS_NO_LABORABLES} no laborable(s)`}>{diasNoAsistioDe(c)}</span>}
+                                        : <span title={`${c.dias_no_asistio} de ${c.dias_laborables} días con horario hasta ayer`}>{diasNoAsistioDe(c)}</span>}
                                 {c.dias_permiso_goce > 0 && <div className='text-muted fw-normal' style={{fontSize: '12px'}}>{c.dias_permiso_goce} con permiso</div>}
                             </td>
                             <td className='fs-4 fw-bold' title={`Días que no asistió x sueldo por día (sueldo / ${DIAS_MES})`}>
