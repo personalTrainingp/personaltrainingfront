@@ -61,8 +61,8 @@ const ComparativoMensualVentasPage = () => {
 
                             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', margin: '12px 0 20px' }}>
                                 {[
-                                    { label: 'PRIMEROS N DÍAS', value: firstNDays, set: setFirstNDays },
-                                    { label: 'ÚLTIMOS N DÍAS', value: lastNDays, set: setLastNDays }
+                                    { label: 'PRIMEROS', value: firstNDays, set: setFirstNDays },
+                                    { label: 'ÚLTIMOS', value: lastNDays, set: setLastNDays }
                                 ].map(({ label, value, set }) => (
                                     <label key={label} style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#000', color: '#fff', padding: '8px 14px', borderRadius: '6px', fontWeight: 700, margin: 0 }}>
                                         {label}
@@ -71,9 +71,11 @@ const ComparativoMensualVentasPage = () => {
                                             min={0}
                                             max={31}
                                             value={value}
+                                            className='fs-3'
                                             onChange={(e) => set(toNDays(e.target.value))}
                                             style={{ width: '80px', padding: '4px 8px', fontWeight: 700, fontSize: '18px', borderRadius: '4px', border: 'none', textAlign: 'center' }}
                                         />
+                                        DÍAS
                                     </label>
                                 ))}
                             </div>
