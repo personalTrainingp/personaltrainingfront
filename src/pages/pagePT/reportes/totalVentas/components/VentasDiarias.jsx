@@ -80,14 +80,14 @@ export default function VentasDiarias(props) {
           </td>
         ))}
 
-        <td style={{ border: "1px solid #000", padding: "6px 10px", textAlign: "right", fontWeight: 800, fontSize: 25 }}>
+        <td style={{ border: "1px solid #000", padding: "6px 10px", textAlign: "center", fontWeight: 800, fontSize: 25 }}>
           {isSocios ? (totalSocios ?? 0) : 0}
         </td>
-        <td style={{ border: "1px solid #000", padding: "6px 10px", textAlign: "right", fontWeight: 800, fontSize: 25 }}>
+        <td style={{ border: "1px solid #000", padding: "6px 10px", textAlign: "center", fontWeight: 800, fontSize: 25 }}>
           {isMonto ? fmtMoney(totalMonto ?? 0) : 0}
         </td>
         <td style={{ border: "1px solid #000", padding: "6px 10px", textAlign: "center", fontWeight: 800, fontSize: 25 }}>
-          {isMonto ? `${pct.toFixed(2)}%` : "%0"}
+          {isMonto ? `${pct.toFixed(2)}%` : "0%"}
         </td>
       </tr>
     );
@@ -127,9 +127,9 @@ export default function VentasDiarias(props) {
             {labels.map((lab, i) => (
               <th key={i} style={{ border: "1px solid #000", padding: "8px 10px", fontSize: 20, textAlign: "center" }}>{lab}</th>
             ))}
-            <th style={{ border: "1px solid #000", padding: "8px 10px", fontSize: 22 }}>TOTAL SOCIOS</th>
-            <th style={{ border: "1px solid #000", padding: "8px 10px", fontSize: 22 }}>TOTAL VENTA</th>
-            <th style={{ border: "1px solid #000", padding: "8px 10px", fontSize: 22 }}>%</th>
+            <th style={{ border: "1px solid #000", padding: "8px 10px", fontSize: 22, textAlign: "center" }}>TOTAL SOCIOS</th>
+            <th style={{ border: "1px solid #000", padding: "8px 10px", fontSize: 22, textAlign: "center" }}>TOTAL VENTA</th>
+            <th style={{ border: "1px solid #000", padding: "8px 10px", fontSize: 22, textAlign: "center" }}>%</th>
           </tr>
         </thead>
         <tbody>
@@ -182,7 +182,8 @@ export default function VentasDiarias(props) {
                 </td>
               ))}
               {/* columnas finales */}
-              <td style={{ border: "1px solid #000", borderTop: "3px solid #000", padding: "8px 10px", textAlign: "center", fontSize: 22 }}>-
+              <td style={{ border: "1px solid #000", borderTop: "3px solid #000", padding: "8px 10px", textAlign: "center", fontSize: 25 }}>
+                {dayTotals.sumaSocios || 0}
               </td>
               <td style={{ border: "1px solid #000", borderTop: "3px solid #000", padding: "8px 10px", textAlign: "center", fontSize: 25 }}>
                 {fmtMoney(dayTotals.sumaMonto || 0)}   </td>
@@ -217,7 +218,7 @@ export default function VentasDiarias(props) {
                 -
               </td>
               <td style={{ border: "1px solid #000", padding: "8px 10px", textAlign: "center", fontSize: 22 }}>
-                %100
+                100%
               </td>
             </tr>
 
