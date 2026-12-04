@@ -208,7 +208,6 @@ const fetchEgresosxFecha = async (enterprice, arrayDate) => {
 		},
 	});
 	const dataGastos = data.gastos
-		.filter((f) => f.id_gasto !== 1053)
 		.map((g) => {
 			return {
 				fecha_primaria: new Date(
@@ -327,7 +326,6 @@ export const useFlujoCaja = () => {
 				},
 			});
 			const dataGastos = data.gastos
-				.filter((f) => f.id_gasto !== 1053)
 				.map((g) => {
 					return {
 						fecha_primaria: new Date(

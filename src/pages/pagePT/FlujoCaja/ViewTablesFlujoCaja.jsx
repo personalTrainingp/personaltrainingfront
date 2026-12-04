@@ -89,7 +89,7 @@ export const ViewTablesFlujoCaja = ({arrayFecha=[], link, anio, id_empresa, clas
                 dataGastosxFecha.flujoxGrupo
                 .sort((a, b)=>a.orden-b.orden)
                 .filter(f=>f.gastos?.length!==0)
-                .filter((f)=>f.grupo!=='PRESTAMOS A TERCEROS'&& f.id!==97 && f.id!==110&& f.id!==idGrupoGastoBolsa&& f.id!==103 && f.id!==150 && f.id!==157)
+                .filter((f)=>f.grupo!=='PRESTAMOS A TERCEROS'&& f.id!==97 && f.id!==110&& f.id!==idGrupoGastoBolsa&& f.id!==103 && f.id!==150)
                 ?.map((data,i, arr)=>{
                     return (
                         <DataTablePrincipal 
