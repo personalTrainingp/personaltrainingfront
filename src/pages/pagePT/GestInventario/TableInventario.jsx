@@ -23,7 +23,8 @@ import { Loading } from '@/components/Loading';
 import { Card } from 'react-bootstrap';
 
 dayjs.extend(utc);
-export default function TableInventario({showToast, id_enterprice, id_zona, ImgproyCircus1, ImgproyCircus2, ImgproyCircus3}) {
+// soloCheckId (opcional): solo los artículos con ese CHECK ID (id_color_subrayado), p. ej. 2 = CHECK CIRCUS
+export default function TableInventario({showToast, id_enterprice, id_zona, ImgproyCircus1, ImgproyCircus2, ImgproyCircus3, soloCheckId}) {
     locale('es')
     const [customers, setCustomers] = useState([]);
     const [filters, setFilters] = useState(null);
@@ -51,13 +52,13 @@ export default function TableInventario({showToast, id_enterprice, id_zona, Imgp
         useEffect(() => {
             if(dataView.length>=0){
                 const fetchData = () => {
-                    setCustomers(getCustomers([...dataView]));
+                    setCustomers(getCustomers(dataView.filter(item=>!soloCheckId || item.id_color_subrayado===soloCheckId)));
                     setLoading(false);
                 };
                 fetchData()
                 initFilters();
             }
-        }, [dataView]);
+        }, [dataView, soloCheckId]);
     const getCustomers = (data) => {
         return data?.map(item => {
             // Crea una copia del objeto antes de modificarlo
@@ -107,16 +108,6 @@ export default function TableInventario({showToast, id_enterprice, id_zona, Imgp
                 accept:  onAcceptUpd602,
             });
         }
-        const onClickProyCircus = ()=>{
-            confirmDialog({
-                message: `Seguro que quieres trasladar a infraestructura el item?`,
-                header: `eliminar item`,
-                icon: 'pi pi-info-circle',
-                defaultFocus: 'reject',
-                acceptClassName: 'p-button-danger',
-                accept:  onAcceptUpd610,
-            });
-        }
         const onClickChange = ()=>{
             confirmDialog({
                 message: `Seguro que quieres trasladar a chorrillos el item?`,
@@ -152,12 +143,6 @@ export default function TableInventario({showToast, id_enterprice, id_zona, Imgp
             setshowLoading(false)
             showToast('success', 'Eliminar gasto', 'Gasto Eliminado correctamente', 'success')
         }
-        const onAcceptUpd610 = async()=>{
-            setshowLoading(true)
-            await RestaurarArticulo(rowData.id, id_enterprice, 610)
-            setshowLoading(false)
-            showToast('success', 'Eliminar gasto', 'Gasto Eliminado correctamente', 'success')
-        }
         const onAcceptUpd598 = async()=>{
             setshowLoading(true)
             await RestaurarArticulo(rowData.id, id_enterprice, 601)
@@ -189,13 +174,6 @@ export default function TableInventario({showToast, id_enterprice, id_zona, Imgp
                                     onClick={onClickInfrCircu} 
                                     />
                                     
-                                )
-                            }
-                            {
-                                id_enterprice===602 && (
-                                    <Button icon="pi pi-reply" rounded outlined className="mr-2" 
-                                    onClick={onClickProyCircus} 
-                                    />
                                 )
                             }
                             {
@@ -580,7 +558,7 @@ export default function TableInventario({showToast, id_enterprice, id_zona, Imgp
                         </Card.Body>
                     </Card>
                     {
-                        id_enterprice===2599 && (
+                        id_enterprice===2599 && !soloCheckId && (
                             <>
                             <Card className='my-3 text-white' style={{ backgroundColor: '#2c10cd', ...styleCardCheck(1) }} onClick={()=>onClickFiltroCheck(1)} title='Click para filtrar la tabla por CHECK RAL'>
                                 <Card.Header className='font-24 fw-bold text-white' style={{ backgroundColor: '#2c10cd' }}>CHECK RAL</Card.Header>
@@ -665,7 +643,7 @@ export default function TableInventario({showToast, id_enterprice, id_zona, Imgp
                         )
                     }
                     {
-                        id_enterprice===2599 && (
+                        id_enterprice===2599 && !soloCheckId && (
                             <div className='d-flex flex-wrap align-items-center gap-4 my-3 font-24'>
                                 <span className='fw-bold'>LEYENDA CHECK ID:</span>
                                 {

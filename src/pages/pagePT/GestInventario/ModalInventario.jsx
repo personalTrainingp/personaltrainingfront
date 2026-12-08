@@ -244,7 +244,7 @@ export const ModalInventario = ({onHide, show, data, isLoading, onShow, showToas
                                                             label={'EMPRESA / PROYECTO'}
                                                             nameInput={'id_empresa'}
                                                             onChange={onInputChange}
-                                                            options={arrayEmpresaInventario}
+                                                            options={arrayEmpresaInventario.filter(e=>e.value!==610 || e.value===Number(id_empresa))}
                                                             value={id_empresa}
                                                         />
                                                     </div>
