@@ -55,18 +55,15 @@ const formatMinutos = (minutos)=>{
 const labelJornada = (semanas)=> semanas >= 2 ? 'INTERSEMANA' : semanas === 1 ? 'SEMANAL' : 'SIN JORNADA'
 const ANIO_INICIAL = 2024
 const SIN_CONCEPTO = 'SIN CONCEPTO'
-const INACTIVO_VIGENTE = 'PERSONAL INACTIVO CON CONTRATO VIGENTE'
-// Vigente hoy: ya empezó y no tiene fecha fin, o aún no llega a ella
-const contratoVigente = (c)=>{
-    const hoy = dayjs().format('YYYY-MM-DD')
-    return dayjs.utc(c.fecha_desde).format('YYYY-MM-DD') <= hoy
-        && (!c.fecha_hasta || dayjs.utc(c.fecha_hasta).format('YYYY-MM-DD') >= hoy)
-}
+// Inactivo con horas trabajadas: tiene al menos un día con marcación en el mes
+const trabajoEnElMes = (c)=> c.dias_asistidos > 0
+// Los inactivos van a SIN CONCEPTO, aunque su contrato tenga concepto
+const conceptoDe = (c)=> c.estado_empl ? c.concepto : null
 // Una sección por concepto del contrato vigente; los contratos sin concepto van al final
 const agruparPorConcepto = (data)=>{
     const grupos = {}
     data.forEach((c)=>{
-        const concepto = c.concepto || SIN_CONCEPTO
+        const concepto = conceptoDe(c) || SIN_CONCEPTO
         if(!grupos[concepto]) grupos[concepto] = {concepto, id_gasto: c.id_gasto, filas: []}
         grupos[concepto].filas.push(c)
     })
@@ -115,7 +112,6 @@ const CabeceraColumnas = ()=>(
 // Colaboradores con contrato: el contrato (planilla) más reciente de cada uno
 export const TablePlanilla = () => {
     const { obtenerColaboradoresConContrato, dataColaboradoresConContrato } = usePlanillaStore()
-    const [verInactivos, setverInactivos] = useState(false)
     // contrato cuyas asistencias se están viendo
     const [contratoAsistencia, setcontratoAsistencia] = useState(null)
     const hoy = dayjs()
@@ -127,21 +123,13 @@ export const TablePlanilla = () => {
     useEffect(() => {
         obtenerColaboradoresConContrato(598, mes, anio)
     }, [mes, anio])
-    // estado_empl es el estado de hoy: en un mes ya cerrado, quien hoy está inactivo igual trabajó en ese mes
-    const mesCerrado = anio * 12 + mes < anioActual * 12 + mesActual
-    const activos = dataColaboradoresConContrato.filter(c=>c.estado_empl || mesCerrado)
-    const inactivosVigentes = dataColaboradoresConContrato.filter(c=>!c.estado_empl && !mesCerrado && contratoVigente(c))
-    const inactivosSinVigencia = dataColaboradoresConContrato.filter(c=>!c.estado_empl && !mesCerrado && !contratoVigente(c))
-    const data = [...activos, ...inactivosVigentes, ...(verInactivos ? inactivosSinVigencia : [])]
+    // Inactivos: si trabajaron en el mes van a SIN CONCEPTO; si no, no se muestran
+    const data = dataColaboradoresConContrato.filter(c=>c.estado_empl || trabajoEnElMes(c))
     const totalSueldos = data.reduce((total, c)=>total + (Number(c.sueldo) || 0), 0)
     const totalMontoAPagar = data.reduce((total, c)=>total + (montoAPagarDe(c) ?? 0), 0)
     const sinMontoAPagar = data.filter(c=>montoAPagarDe(c) === null).length
     const totalSueldoNeto = data.reduce((total, c)=>total + (sueldoNetoDe(c) ?? 0), 0)
-    const inactivos = inactivosSinVigencia.length
-    const grupos = [
-        ...agruparPorConcepto(data.filter(c=>!inactivosVigentes.includes(c))),
-        ...(inactivosVigentes.length > 0 ? [{concepto: INACTIVO_VIGENTE, filas: inactivosVigentes}] : []),
-    ]
+    const grupos = agruparPorConcepto(data)
     const filasEnOrden = grupos.flatMap(g=>g.filas)
     const onDescargarExcel = ()=>{
         const gruposExcel = grupos.map(({concepto, filas})=>({
@@ -169,12 +157,6 @@ export const TablePlanilla = () => {
             <span className='fs-4' title='Total a pagar - descuentos por tardanza'>
                 TOTAL NETO: <b className='text-success'><NumberFormatMoney amount={totalSueldoNeto} className=''/></b>
             </span>
-            {inactivos > 0 && (
-                <div className='form-check mb-0'>
-                    <input type='checkbox' className='form-check-input' id='verInactivos' checked={verInactivos} onChange={(e)=>setverInactivos(e.target.checked)}/>
-                    <label className='form-check-label' htmlFor='verInactivos'>Ver también inactivos sin contrato vigente ({inactivos})</label>
-                </div>
-            )}
         </div> */}
         <div className='d-flex align-items-end gap-3 mb-3'>
             <Form.Group controlId='planillaMes' style={{width: '220px'}}>
