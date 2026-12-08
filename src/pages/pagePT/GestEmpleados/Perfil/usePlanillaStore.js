@@ -61,7 +61,7 @@ export const usePlanillaStore = () => {
 			return false;
 		}
 	};
-	// Horario del contrato (planilla): { fecha_desde, semanas } (1 semana, o 2 si es intersemana)
+	// Horario del contrato (planilla): { fecha_desde, semanas } (1 semana, o varias que se alternan en ciclo)
 	const obtenerJornadaxPlanilla = async (id) => {
 		try {
 			const { data } = await PTApi.get(`/recursosHumanos/jornada-planilla/${id}`);
