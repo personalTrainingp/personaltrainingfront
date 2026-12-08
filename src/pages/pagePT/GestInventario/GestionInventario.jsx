@@ -74,7 +74,7 @@ export const GestionInventario = () => {
                   : (
                         <TabView>
                               {/* artículos del inventario 2599 marcados con CHECK CIRCUS (CHECK ID 2) */}
-                              <TabPanel header={<>INVENTARIO SIN INCLUIR CIRCUS BUSSINESS </>}>
+                              <TabPanel header={<>INVENTARIO SIN INCLUIR <br/> CIRCUS BUSSINESS </>}>
                                     <DataInventario id_enterprice={2599} id_zona={599} soloCheckId={2}/>
                               </TabPanel>
                               <TabPanel header={<>CIRCUS<br/> BUSSINESS</>}>
