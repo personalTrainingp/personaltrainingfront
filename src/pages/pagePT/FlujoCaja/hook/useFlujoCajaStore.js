@@ -46,6 +46,19 @@ const conCachePromesa = (cache, clave, fetcher) => {
 	return cache.get(clave);
 };
 
+const normalizar = (t = '') =>
+	t.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z]/gi, '').toUpperCase();
+
+// Grupos que no se muestran en flujo de caja (ni suman en sus totales).
+const GRUPOS_OCULTOS = ['BANCOTEST'];
+const esGrupoVisible = (label) => !GRUPOS_OCULTOS.includes(normalizar(label || ''));
+const filtrarGruposVisibles = (termGastos = []) =>
+	termGastos.filter((g) => esGrupoVisible(g.param_label));
+const filtrarItemsVisibles = (items = []) =>
+	items.filter(({ tb_parametros_gasto: p }) =>
+		esGrupoVisible(p?.parametro_grupo?.param_label || p?.grupo)
+	);
+
 // Trae y arma los ingresos de una empresa en un rango de fechas. Es la misma
 // lógica que antes vivía dentro de obtenerIngresosxFecha; se saca a una
 // función de módulo para poder cachear la PROMESA entre instancias del hook.
@@ -131,7 +144,8 @@ const fetchIngresosxFecha = async (enterprice, arrayDate) => {
 						...reservasMFMAP,
 					];
 				})();
-	const totalIngresos = arrayTotalIngresos.map((f) => {
+	const termGastos = filtrarGruposVisibles(dataParametrosGastos.termGastos);
+	const totalIngresos = filtrarItemsVisibles(arrayTotalIngresos).map((f) => {
 		const fechaPrimaria = new Date(f.fecha_primaria);
 		const mesP = fechaPrimaria.getUTCMonth() + 1;
 		const anioP = fechaPrimaria.getUTCFullYear();
@@ -145,18 +159,16 @@ const fetchIngresosxFecha = async (enterprice, arrayDate) => {
 	return {
 		flujoxGrupo: agruparPorGrupoYConcepto(
 			aplicarTipoDeCambio(dataTipoTC, totalIngresos),
-			dataParametrosGastos.termGastos
+			termGastos
 		),
 		items: aplicarTipoDeCambio(dataTipoTC, totalIngresos),
-		terminologiasUsadas: dataParametrosGastos.termGastos,
+		terminologiasUsadas: termGastos,
 	};
 };
 
 // RR.HH. -> ADMINISTRATIVO / COLABORADOR: el proyectado (morado) es la suma del
 // sueldo del contrato vigente de cada persona cuyo contrato (planilla) está
 // cargado a ese concepto ("DATOS PARA FLUJO DE CAJA" en perfil-colaborador).
-const normalizar = (t = '') =>
-	t.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z]/gi, '').toUpperCase();
 const esGrupoRRHH = (label) => normalizar(label) === 'RRHH';
 const esConceptoSueldos = (nombre) => {
 	const n = normalizar(nombre);
@@ -207,7 +219,7 @@ const fetchEgresosxFecha = async (enterprice, arrayDate) => {
 			],
 		},
 	});
-	const dataGastos = data.gastos
+	const dataGastos = filtrarItemsVisibles(data.gastos)
 		.map((g) => {
 			return {
 				fecha_primaria: new Date(
@@ -222,7 +234,9 @@ const fetchEgresosxFecha = async (enterprice, arrayDate) => {
 	const { data: dataParametrosGastos } = await PTApi.get(
 		`/terminologia/grupo-y-concepto/${enterprice}/1573`
 	);
-	const termGastos = await aplicarSueldosPlanillaAlProyectado(dataParametrosGastos.termGastos);
+	const termGastos = await aplicarSueldosPlanillaAlProyectado(
+		filtrarGruposVisibles(dataParametrosGastos.termGastos)
+	);
 	const dataGastosEnTotal = [...dataGastos, ...dataGastosOperadoresVentas].map((m) => {
 		const fechaPrimaria = new Date(m.fecha_primaria);
 		const mesP = fechaPrimaria.getUTCMonth() + 1;
@@ -309,7 +323,11 @@ export const useFlujoCaja = () => {
 				`/terminologia/grupo-y-concepto/${enterprice}/1573`
 			);
 			setdataFlujoCaja(
-				agruparPorGrupoYConcepto2(dataFlujoCaja, dataParametrosGastos.termGastos, 2026)
+				agruparPorGrupoYConcepto2(
+					dataFlujoCaja,
+					filtrarGruposVisibles(dataParametrosGastos.termGastos),
+					2026
+				)
 			);
 		} catch (error) {
 			console.log(error);
@@ -325,7 +343,7 @@ export const useFlujoCaja = () => {
 					],
 				},
 			});
-			const dataGastos = data.gastos
+			const dataGastos = filtrarItemsVisibles(data.gastos)
 				.map((g) => {
 					return {
 						fecha_primaria: new Date(
