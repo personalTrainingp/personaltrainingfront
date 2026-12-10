@@ -50,7 +50,7 @@ const normalizar = (t = '') =>
 	t.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z]/gi, '').toUpperCase();
 
 // Grupos que no se muestran en flujo de caja (ni suman en sus totales).
-const GRUPOS_OCULTOS = ['BANCOTEST'];
+const GRUPOS_OCULTOS = ['BANCOTEST', 'BANCOSCOMISIONESTEST'];
 const esGrupoVisible = (label) => !GRUPOS_OCULTOS.includes(normalizar(label || ''));
 const filtrarGruposVisibles = (termGastos = []) =>
 	termGastos.filter((g) => esGrupoVisible(g.param_label));
