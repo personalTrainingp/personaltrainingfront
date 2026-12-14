@@ -6,6 +6,10 @@ import { ModalTableItems } from './view/ModalTableItems'
 import { ViewResumenTotal } from './ViewResumenTotal'
 import { useDispatch, useSelector } from 'react-redux'
 import { onToggleModoEditarMontos } from '@/store/dataImaginaria/imaginariaSlice'
+import { exportarFlujoCajaExcel } from './helpers/exportarFlujoCajaExcel'
+
+const NOMBRE_EMPRESA_EXCEL = { 598: 'CHANGE', 599: 'REDUCTO', 601: 'CIRCUS', 800: 'RAL' }
+const COLOR_EMPRESA_EXCEL = { 598: 'FFC00000', 599: 'FF2E7D32', 601: 'FF5B2C83', 800: 'FF1F3864' }
 
 // Grupos "BOLSA" en la BD. Por defecto los ids que usa CHANGE (153 gasto, 121
 // ingreso); las demás empresas pasan los suyos por prop si en su plan de
@@ -17,7 +21,8 @@ export const ViewTablesFlujoCaja = ({arrayFecha=[], link, anio, id_empresa, clas
     const [dataIngresos, setdataIngresos] = useState({isOpen: false, items: [], header: '', isShowConceptos: false})
     // "Editar montos": cambia montos solo en la vista (localStorage de esta PC, no la BD)
     const dispatch = useDispatch()
-    const { modoEditarMontos } = useSelector((state)=>state.IMAGINARIA_FLUJO_CAJA)
+    const { modoEditarMontos, montosEditados } = useSelector((state)=>state.IMAGINARIA_FLUJO_CAJA)
+    const [exportando, setexportando] = useState(false)
     useEffect(() => {
     const obtenerDatos = async () => {
         await Promise.all([
@@ -37,9 +42,51 @@ export const ViewTablesFlujoCaja = ({arrayFecha=[], link, anio, id_empresa, clas
     const onOpenModalTableItemsIngresos = (data)=>{
         setdataIngresos({isOpen: true, items: data, header: ''})
     }
+    // Mismos grupos que se muestran en las tablas de abajo
+    const gruposIngresos = [...(dataIngresosxFecha.flujoxGrupo ?? [])]
+        .sort((a, b)=>a.orden-b.orden)
+        .filter(f=>f.gastos?.length!==0)
+        .filter((f)=>f.id!==idGrupoIngresoBolsa && f.id!==46)
+    const gruposEgresos = [...(dataGastosxFecha.flujoxGrupo ?? [])]
+        .sort((a, b)=>a.orden-b.orden)
+        .filter(f=>f.gastos?.length!==0)
+        .filter((f)=>f.grupo!=='PRESTAMOS A TERCEROS'&& f.id!==97 && f.id!==110&& f.id!==idGrupoGastoBolsa&& f.id!==103 && f.id!==150)
+    const gruposOtros = [...(dataGastosxFecha.flujoxGrupo ?? [])]
+        .sort((a, b)=>a.orden-b.orden)
+        .filter(f=>f.gastos?.length!==0)
+        .filter((f)=>f.id==97 || f.id==110 || f.id==103)
+    const onExportarExcel = async ()=>{
+        setexportando(true)
+        try {
+            await exportarFlujoCajaExcel({
+                gruposIngresos,
+                gruposEgresos,
+                gruposOtros,
+                fechas: generarMesYanio(new Date(arrayFecha[0]), new Date(arrayFecha[1])),
+                anio,
+                id_empresa,
+                nombreEmpresa: NOMBRE_EMPRESA_EXCEL[id_empresa] ?? nombreEmpresa,
+                colorEmpresa: COLOR_EMPRESA_EXCEL[id_empresa],
+                montosEditados,
+            })
+        } catch (error) {
+            console.error('Error al exportar flujo de caja a Excel', error)
+        } finally {
+            setexportando(false)
+        }
+    }
   return (
     <div>
         <div className='d-flex align-items-center gap-3 m-2'>
+            <button
+                type='button'
+                className='btn btn-success'
+                onClick={onExportarExcel}
+                disabled={exportando || (gruposIngresos.length===0 && gruposEgresos.length===0)}
+            >
+                <i className='pi pi-file-excel me-2'></i>
+                {exportando ? 'Exportando...' : `Exportar Excel ${anio}`}
+            </button>
             <button
                 type='button'
                 className={`btn ${modoEditarMontos ? 'btn-primary' : 'btn-outline-primary'}`}
