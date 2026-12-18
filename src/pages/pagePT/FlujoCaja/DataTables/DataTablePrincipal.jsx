@@ -26,6 +26,15 @@ export const DataTablePrincipal = ({anio, cat='', id_empresa, sumaTotal, itemsxD
   const abrirModalItems = (items) => {
     if (!modoEditarMontos) onOpenModalTableItems(items)
   }
+  // Items que suman un TOTAL ANUAL (pagados y no pagados), en orden de fecha de comprobante
+  const juntarItems = (meses) => meses
+    .flatMap((m)=>m.ItemsGastosAgrupados ?? [])
+    .sort((a, b)=>new Date(a.fecha_primaria) - new Date(b.fecha_primaria))
+  const propsTotalAnual = (meses) => modoEditarMontos || !meses.some((m)=>m.len>0) ? {} : {
+    role: 'button',
+    title: 'Ver los items del total anual',
+    onClick: ()=>abrirModalItems(juntarItems(meses)),
+  }
   const claveMonto = (idConcepto, mes) => `${id_empresa}|${anio}|${cat || 'otros'}|${nombreGrupo}|${idConcepto}|${mes}`
   const conceptos = useMemo(() => conceptosBD.map((c) => {
     let diferencia = 0
@@ -185,7 +194,9 @@ export const DataTablePrincipal = ({anio, cat='', id_empresa, sumaTotal, itemsxD
                       ))
                     }
                     <td className={`text-center border-left-10 sticky-td-1-right-${id_empresa} sticky-td-${id_empresa}-white ${textoGrisDestacado}`}>
-                      <NumberFormatMoney amount={totalAnual}/>
+                      <span {...propsTotalAnual(mesesContabilizados)}>
+                        <NumberFormatMoney amount={totalAnual}/>
+                      </span>
                     </td>
                     <td className={`fs-3 text-center ${textoGrisDestacado}`}>{totalLen}</td>
                     <td className={`fs-3 text-center ${textoGrisDestacado}`}>{porcentajeParticipacion.toFixed(2)} %</td>
@@ -233,7 +244,9 @@ export const DataTablePrincipal = ({anio, cat='', id_empresa, sumaTotal, itemsxD
               ))
             }
             <td className={`text-end border-bottom-10 border-left-10 sticky-td-1-right-${id_empresa} text-white`}>
-              <NumberFormatMoney className='fs-2' amount={sumaMontototal}/>
+              <span {...propsTotalAnual(itemsContabilizados)}>
+                <NumberFormatMoney className='fs-2' amount={sumaMontototal}/>
+              </span>
             </td>
             <td className='fs-2 text-end border-bottom-10'>{sumaLentotal}</td>
             <td className='fs-2 text-center border-bottom-10'>100 %</td>
