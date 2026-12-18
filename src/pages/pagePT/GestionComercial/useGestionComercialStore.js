@@ -27,6 +27,8 @@ export const useGestionComercialStore = () => {
 	const solicitudMetas = useRef(0);
 	// Monto vendido en membresias por asesor (id_empl -> monto) dentro de un rango (la semana del reporte de tareas)
 	const [ventasSemanaxAsesor, setventasSemanaxAsesor] = useState(null);
+	// id_empl de los asesores con alguna venta en el mes del reporte; null mientras se consulta, undefined si la consulta fallo
+	const [asesoresConVentasMes, setasesoresConVentasMes] = useState(null);
 	const solicitudVentasSemana = useRef(0);
 	// Comentarios CRM del mes (prospectos y sus socios) en una sola consulta; null mientras se consulta
 	const [comentariosCRM, setcomentariosCRM] = useState(null);
@@ -337,28 +339,39 @@ export const useGestionComercialStore = () => {
 			if (solicitud === solicitudMetas.current) setdataUltimasMetas([]);
 		}
 	};
-	const obtenerVentasSemanaxAsesor = async (desde, hasta) => {
+	// Una sola consulta del mes: monto en membresias de la semana (desde - hasta) y asesores con ventas en el mes
+	const obtenerVentasSemanaxAsesor = async (desde, hasta, inicioMes, finMes) => {
 		const solicitud = ++solicitudVentasSemana.current;
 		setventasSemanaxAsesor(null);
+		setasesoresConVentasMes(null);
 		try {
 			const { data } = await PTApi.get('/venta/get-ventas/598', {
 				params: {
-					fechaInicio: dayjs.utc(desde).startOf('day').format('YYYY-MM-DDTHH:mm:ss.SSS[-05:00]'),
-					fechaFin: dayjs.utc(hasta).endOf('day').format('YYYY-MM-DDTHH:mm:ss.SSS[-05:00]'),
+					fechaInicio: dayjs.utc(inicioMes).startOf('day').format('YYYY-MM-DDTHH:mm:ss.SSS[-05:00]'),
+					fechaFin: dayjs.utc(finMes).endOf('day').format('YYYY-MM-DDTHH:mm:ss.SSS[-05:00]'),
 				},
 			});
 			const montos = {};
+			const conVentas = new Set();
 			for (const v of data.ventas ?? []) {
 				// El backend puede ignorar el rango: se filtra aqui por el dia de la venta en hora Peru (UTC-5), como el VAS del mes
 				const diaVenta = dayjs.utc(v.fecha_venta).subtract(5, 'hour').format('YYYY-MM-DD');
+				if (diaVenta < inicioMes || diaVenta > finMes) continue;
+				conVentas.add(v.id_empl);
 				if (diaVenta < desde || diaVenta > hasta) continue;
 				const monto = (v.detalle_ventaMembresia ?? []).reduce((total, m) => total + (Number(m.tarifa_monto) || 0), 0);
 				montos[v.id_empl] = (montos[v.id_empl] ?? 0) + monto;
 			}
-			if (solicitud === solicitudVentasSemana.current) setventasSemanaxAsesor(montos);
+			if (solicitud === solicitudVentasSemana.current) {
+				setventasSemanaxAsesor(montos);
+				setasesoresConVentasMes(conVentas);
+			}
 		} catch (error) {
 			console.log(error);
-			if (solicitud === solicitudVentasSemana.current) setventasSemanaxAsesor({});
+			if (solicitud === solicitudVentasSemana.current) {
+				setventasSemanaxAsesor({});
+				setasesoresConVentasMes(undefined);
+			}
 		}
 	};
 	const obtenerComentariosCRM = async (mes, anio) => {
@@ -438,6 +451,7 @@ export const useGestionComercialStore = () => {
 		dataUltimasMetas,
 		obtenerVentasSemanaxAsesor,
 		ventasSemanaxAsesor,
+		asesoresConVentasMes,
 		obtenerComentariosCRM,
 		comentariosCRM,
 		dataMembresiasCliente,

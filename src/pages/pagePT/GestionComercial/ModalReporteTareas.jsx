@@ -222,7 +222,7 @@ const TablaComentarios = ({prospectos, comentarios})=>{
 }
 
 export const ModalReporteTareas = ({show, onHide}) => {
-  const { obtenerTareasReporte, dataTareasReporte, isLoadingTareasReporte, obtenerUltimasMetasAsesores, dataUltimasMetas, obtenerVentasSemanaxAsesor, ventasSemanaxAsesor, obtenerComentariosCRM, comentariosCRM, obtenerPinesConHuella, pinesConHuella, obtenerClientes, dataClientes, obtenerContratosPorCliente, contratosPorCliente, obtenerClientesConFoto, clientesConFoto } = useGestionComercialStore()
+  const { obtenerTareasReporte, dataTareasReporte, isLoadingTareasReporte, obtenerUltimasMetasAsesores, dataUltimasMetas, obtenerVentasSemanaxAsesor, ventasSemanaxAsesor, asesoresConVentasMes, obtenerComentariosCRM, comentariosCRM, obtenerPinesConHuella, pinesConHuella, obtenerClientes, dataClientes, obtenerContratosPorCliente, contratosPorCliente, obtenerClientesConFoto, clientesConFoto } = useGestionComercialStore()
   const {dataView} = useSelector(e=>e.COMERCIAL)
   const dniPorCliente = useMemo(()=>mapearDniPorCliente(dataClientes), [dataClientes])
   const huellasListas = pinesConHuella !== null && dataClientes.length > 0
@@ -233,7 +233,8 @@ export const ModalReporteTareas = ({show, onHide}) => {
   const elegirFiltroTarea = (valor)=>{ setfiltroTarea(valor); setfiltroLeads(null); setvistaAsesor(0) }
   const elegirFiltroLeads = (key)=>{ setfiltroLeads(filtroLeads === key ? null : key); setfiltroTarea(null); setvistaAsesor(0) }
   const quitarFiltros = ()=>{ setfiltroTarea(null); setfiltroLeads(null) }
-  const [tabActivo, settabActivo] = useState(0)
+  // Se guarda el asesor y no el indice: los tabs cambian segun el mes (inactivos sin ventas no salen)
+  const [idAsesorActivo, setidAsesorActivo] = useState(null)
   // Dentro de cada asesor: 0 = TAREAS, 1 = COMENTARIOS
   const [vistaAsesor, setvistaAsesor] = useState(0)
   // Comentarios del prospecto de la fila (y los del cliente vinculado), como en la tabla principal
@@ -260,7 +261,7 @@ export const ModalReporteTareas = ({show, onHide}) => {
       obtenerContratosPorCliente()
       obtenerClientesConFoto()
       quitarFiltros()
-      settabActivo(0)
+      setidAsesorActivo(null)
       setvistaAsesor(0)
       setordenColumna(null)
       quitarRango()
@@ -279,17 +280,17 @@ export const ModalReporteTareas = ({show, onHide}) => {
   // Avance semanal: membresias vendidas por cada asesor en la semana (bloque de 7 dias) del mes elegido
   const semana = useMemo(()=>semanaDelMes(mes, anio), [mes, anio, show])
   useEffect(() => {
-    if (show) obtenerVentasSemanaxAsesor(semana.desde, semana.hasta)
-  }, [show, semana.desde, semana.hasta])
+    if (show) obtenerVentasSemanaxAsesor(semana.desde, semana.hasta, inicioMes, finMes)
+  }, [show, semana.desde, semana.hasta, inicioMes, finMes])
 
   // Un tab por asesor que tiene prospectos; cada tarea va al asesor que la registro (id_empl de la tarea).
   // Tareas antiguas sin id_empl: van al asesor de su prospecto
-  const asesores = useMemo(() => {
+  const todosLosAsesores = useMemo(() => {
     const prospectosxId = new Map((dataView ?? []).map(p=>[p.id, p]))
     const grupos = new Map()
     for (const p of dataView ?? []) {
       if (!p.id_empl) continue
-      if (!grupos.has(p.id_empl)) grupos.set(p.id_empl, {id_empl: p.id_empl, nombre: p.empleado?.nombres_apellidos_empl ?? `ASESOR ${p.id_empl}`, prospectos: [], tareas: []})
+      if (!grupos.has(p.id_empl)) grupos.set(p.id_empl, {id_empl: p.id_empl, nombre: p.empleado?.nombres_apellidos_empl ?? `ASESOR ${p.id_empl}`, inactivo: p.empleado?.estado_empl === false, prospectos: [], tareas: []})
       grupos.get(p.id_empl).prospectos.push(p)
     }
     for (const t of dataTareasReporte) {
@@ -303,6 +304,16 @@ export const ModalReporteTareas = ({show, onHide}) => {
       .map(g=>({...g, tareas: ordenarTareas(g.tareas)}))
       .sort((a, b)=>b.prospectos.length - a.prospectos.length)
   }, [dataView, dataTareasReporte])
+  // Solo se muestran los asesores con ventas en el mes elegido; en el mes actual, los activos salen aunque no tengan ventas.
+  // Si la consulta de ventas fallo (undefined) no se sabe quien vendio: se muestran todos
+  const esMesActual = mes === dayjs().month() + 1 && anio === dayjs().year()
+  const asesores = useMemo(
+    ()=>asesoresConVentasMes === undefined
+      ? todosLosAsesores
+      : todosLosAsesores.filter(a=>(esMesActual && !a.inactivo) || asesoresConVentasMes?.has(a.id_empl)),
+    [todosLosAsesores, asesoresConVentasMes, esMesActual]
+  )
+  const tabActivo = Math.max(0, asesores.findIndex(a=>a.id_empl === idAsesorActivo))
 
   return (
     <Modal show={show} onHide={onHide} fullscreen>
@@ -315,12 +326,12 @@ export const ModalReporteTareas = ({show, onHide}) => {
                 <SelectorTexto id='reporteTareasAnio' valor={anio} onChange={(valor)=>{setanio(valor); quitarRango(); setfiltroLeads(null)}} opciones={anios.map(a=>({value: a, label: a}))}/>
             </div>
             {
-                isLoadingTareasReporte ? (
+                isLoadingTareasReporte || (asesoresConVentasMes === null && asesores.length === 0) ? (
                     <div className='text-center py-4'><Spinner animation='border'/></div>
                 ) : asesores.length === 0 ? (
-                    <div className='text-center text-muted py-4'>NO HAY ASESORES CON PROSPECTOS</div>
+                    <div className='text-center text-muted py-4'>{todosLosAsesores.length === 0 ? 'NO HAY ASESORES CON PROSPECTOS' : 'NO HAY ASESORES CON VENTAS EN ESTE MES'}</div>
                 ) : (
-                    <TabView scrollable activeIndex={tabActivo} onTabChange={(e)=>{settabActivo(e.index); quitarFiltros()}}>
+                    <TabView scrollable activeIndex={tabActivo} onTabChange={(e)=>{setidAsesorActivo(asesores[e.index]?.id_empl ?? null); quitarFiltros()}}>
                         {
                             asesores.map((a, indice)=>{
                                 const tareasDelMes = filtrarPorMes(a.tareas, mes, anio)
@@ -425,7 +436,7 @@ export const ModalReporteTareas = ({show, onHide}) => {
                                     </>
                                 )
                                 return (
-                                    <TabPanel key={a.id_empl} header={<span className={indice === tabActivo ? '' : 'text-black'}>{`${a.nombre.trim().split(' ')[0]} (${conversion.porcentaje}%)`}</span>}>
+                                    <TabPanel key={a.id_empl} header={<span className={indice === tabActivo ? '' : 'text-black'}>{`${a.nombre.trim().split(' ')[0]}`}</span>}>
                                         <Row className='g-2 mb-3'>
                                             <Col xs={12} sm={6} lg={4} xl={2}>
                                                 <Card className='shadow-sm h-100 mb-0 p-0 m-0'>
